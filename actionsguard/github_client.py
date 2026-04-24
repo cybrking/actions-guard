@@ -436,3 +436,36 @@ class GitHubClient:
             return len(contents) > 0 if isinstance(contents, list) else True
         except GithubException:
             return False
+
+    @retry_with_backoff(max_retries=2, base_delay=0.5, max_delay=10.0)
+    def get_workflow_files(self, repo: Repository) -> List[tuple]:
+        """
+        Fetch all workflow file contents from `.github/workflows`.
+
+        Args:
+            repo: Repository object
+
+        Returns:
+            List of (path, decoded_content_str) tuples. Empty if no workflows.
+        """
+        try:
+            contents = repo.get_contents(".github/workflows")
+        except GithubException:
+            return []
+
+        if not isinstance(contents, list):
+            contents = [contents]
+
+        files = []
+        for item in contents:
+            if item.type != "file":
+                continue
+            if not (item.name.endswith(".yml") or item.name.endswith(".yaml")):
+                continue
+            try:
+                raw = item.decoded_content.decode("utf-8", errors="replace")
+            except Exception as exc:
+                logger.debug(f"Failed to decode workflow {item.path}: {exc}")
+                continue
+            files.append((item.path, raw))
+        return files

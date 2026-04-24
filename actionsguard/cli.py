@@ -1191,5 +1191,228 @@ def health(ctx, token: Optional[str]):
         console.print("\n[green]✅ System ready for scanning![/green]")
 
 
+@cli.command(name="search-cves")
+@click.option("--repo", "-r", help="Scan a single repository (format: owner/repo)")
+@click.option("--org", "-o", help="Scan all repositories in an organization")
+@click.option(
+    "--user",
+    "-u",
+    help="Scan all repositories for a user (or omit value for authenticated user)",
+)
+@click.option(
+    "--workflow",
+    "-w",
+    "workflow_paths",
+    multiple=True,
+    type=click.Path(exists=True, dir_okay=False),
+    help="Scan a local workflow YAML file (can be repeated)",
+)
+@click.option(
+    "--action",
+    "-a",
+    "actions",
+    multiple=True,
+    help="Look up advisories for a specific action (e.g. actions/checkout). Can be repeated.",
+)
+@click.option("--token", "-t", help="GitHub token (or set GITHUB_TOKEN env var)")
+@click.option(
+    "--severity",
+    type=click.Choice(["critical", "high", "medium", "low"], case_sensitive=False),
+    help="Only display advisories at or above this severity",
+)
+@click.option(
+    "--output-json",
+    type=click.Path(dir_okay=False),
+    help="Write findings as JSON to this path",
+)
+@click.option(
+    "--fail-on-findings",
+    is_flag=True,
+    help="Exit with code 1 if any matching CVEs are found",
+)
+@click.pass_context
+def search_cves(
+    ctx,
+    repo: Optional[str],
+    org: Optional[str],
+    user: Optional[str],
+    workflow_paths,
+    actions,
+    token: Optional[str],
+    severity: Optional[str],
+    output_json: Optional[str],
+    fail_on_findings: bool,
+):
+    """
+    Search for known CVEs affecting GitHub Actions used in your workflows.
+
+    Extracts `uses:` references from workflow files and queries the GitHub
+    Advisory Database for known security advisories.
+
+    Examples:
+
+      # Scan a repo's workflows for vulnerable actions
+      actionsguard search-cves --repo owner/repo
+
+      # Scan all workflows in an org
+      actionsguard search-cves --org my-org
+
+      # Check local workflow files
+      actionsguard search-cves -w .github/workflows/ci.yml
+
+      # Look up advisories for specific actions
+      actionsguard search-cves --action actions/checkout --action actions/setup-node
+    """
+    from actionsguard.cve_scanner import (
+        CVEScanner,
+        ActionReference,
+        extract_action_references,
+        _severity_rank,
+    )
+
+    try:
+        sources_specified = sum([bool(repo), bool(org), bool(user)])
+        if sources_specified > 1:
+            console.print(
+                "[red]Error: Specify only one of --repo, --org, --user[/red]"
+            )
+            sys.exit(2)
+
+        if not any([repo, org, user, workflow_paths, actions]):
+            console.print(
+                "[red]Error: Provide --repo, --org, --user, --workflow, or --action[/red]"
+            )
+            sys.exit(2)
+
+        config_kwargs = {"verbose": ctx.obj.get("verbose", False)}
+        if token:
+            config_kwargs["github_token"] = token
+        config = Config(**config_kwargs)
+
+        references: List = []
+
+        # Collect references from local workflow files
+        for wf in workflow_paths:
+            try:
+                with open(wf, "r", encoding="utf-8") as f:
+                    content = f.read()
+                references.extend(extract_action_references(content, source_path=wf))
+            except OSError as e:
+                console.print(f"[yellow]Warning: could not read {wf}: {e}[/yellow]")
+
+        # Collect references from GitHub repos/org/user
+        if repo or org or user:
+            try:
+                config.validate()
+            except ValueError as e:
+                console.print(f"[red]Error: {e}[/red]")
+                sys.exit(2)
+
+            from actionsguard.github_client import GitHubClient
+
+            client = GitHubClient(config.github_token)
+
+            repos_to_scan = []
+            if repo:
+                repos_to_scan = [client.get_repository(repo)]
+            elif org:
+                repos_to_scan = client.get_organization_repos(org)
+            else:
+                repos_to_scan = client.get_user_repos(username=user or None)
+
+            console.print(
+                f"[cyan]Fetching workflows from {len(repos_to_scan)} repo(s)...[/cyan]"
+            )
+            for r in repos_to_scan:
+                for path, content in client.get_workflow_files(r):
+                    refs = extract_action_references(
+                        content, source_path=f"{r.full_name}:{path}"
+                    )
+                    references.extend(refs)
+
+        # Add explicit actions from --action flags (no version info)
+        for a in actions:
+            if "@" in a:
+                name, ver = a.split("@", 1)
+                references.append(ActionReference(action=name, version=ver))
+            else:
+                references.append(ActionReference(action=a, version=None))
+
+        if not references:
+            console.print("[yellow]No action references found to check.[/yellow]")
+            return
+
+        unique_actions = sorted({r.action for r in references})
+        console.print(
+            f"\n[bold]🔎 Checking {len(unique_actions)} unique action(s) "
+            f"across {len(references)} reference(s)[/bold]\n"
+        )
+
+        scanner = CVEScanner(token=config.github_token)
+        findings, _queried = scanner.find_cves(references)
+
+        # Apply severity filter
+        if severity:
+            threshold = _severity_rank(severity)
+            findings = [f for f in findings if _severity_rank(f.severity) >= threshold]
+
+        # Display table
+        if findings:
+            table = Table(
+                title=f"CVEs affecting GitHub Actions ({len(findings)} findings)",
+                show_header=True,
+                header_style="bold magenta",
+            )
+            table.add_column("Severity", justify="center")
+            table.add_column("Action", style="cyan")
+            table.add_column("Version")
+            table.add_column("Advisory")
+            table.add_column("Summary", overflow="fold")
+
+            sev_color = {
+                "critical": "red",
+                "high": "orange1",
+                "medium": "yellow",
+                "moderate": "yellow",
+                "low": "green",
+                "unknown": "white",
+            }
+            for f in findings:
+                color = sev_color.get(f.severity, "white")
+                label = f.cve_id or f.ghsa_id
+                table.add_row(
+                    f"[{color}]{f.severity.upper()}[/{color}]",
+                    f.action,
+                    f.version or "-",
+                    label,
+                    f.summary,
+                )
+            console.print(table)
+        else:
+            console.print("[green]✅ No known CVEs found for the checked actions.[/green]")
+
+        if output_json:
+            payload = {
+                "checked_actions": unique_actions,
+                "reference_count": len(references),
+                "findings": [f.to_dict() for f in findings],
+            }
+            with open(output_json, "w", encoding="utf-8") as f:
+                json.dump(payload, f, indent=2)
+            console.print(f"\n[dim]Findings written to: {output_json}[/dim]")
+
+        if fail_on_findings and findings:
+            sys.exit(1)
+
+    except KeyboardInterrupt:
+        console.print("\n[yellow]Scan cancelled by user[/yellow]")
+        sys.exit(130)
+    except Exception as e:
+        console.print(f"[red]Error: {e}[/red]")
+        if ctx.obj.get("verbose"):
+            console.print_exception()
+        sys.exit(2)
+
+
 if __name__ == "__main__":
     cli(obj={})
