@@ -9,7 +9,6 @@ from datetime import datetime
 
 from actionsguard.models import CheckResult, Status, Severity
 
-
 logger = logging.getLogger("actionsguard")
 
 

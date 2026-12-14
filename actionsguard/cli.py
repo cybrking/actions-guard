@@ -22,7 +22,6 @@ from actionsguard.utils.config import Config
 from actionsguard.utils.logging import setup_logger
 from actionsguard.reporters import JSONReporter, HTMLReporter, CSVReporter, MarkdownReporter
 
-
 console = Console()
 logger = None
 

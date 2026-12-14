@@ -7,7 +7,6 @@ from datetime import datetime
 from actionsguard.reporters.base import BaseReporter
 from actionsguard.models import ScanSummary, ScanResult, Severity, Status, RiskLevel
 
-
 logger = logging.getLogger("actionsguard")
 
 

@@ -141,9 +141,12 @@ def test_scan_org_success(runner, mock_scan_summary):
         mock_scanner.scan_organization.return_value = mock_scan_summary
         mock_scanner_class.return_value = mock_scanner
 
-        with patch("actionsguard.cli.JSONReporter"), patch("actionsguard.cli.HTMLReporter"), patch(
-            "actionsguard.cli.CSVReporter"
-        ), patch("actionsguard.cli.MarkdownReporter"):
+        with (
+            patch("actionsguard.cli.JSONReporter"),
+            patch("actionsguard.cli.HTMLReporter"),
+            patch("actionsguard.cli.CSVReporter"),
+            patch("actionsguard.cli.MarkdownReporter"),
+        ):
 
             result = runner.invoke(cli, ["scan", "--org", "test-org", "--token", "fake_token"])
 
@@ -160,9 +163,12 @@ def test_scan_user_success(runner, mock_scan_summary):
         mock_scanner.scan_user.return_value = mock_scan_summary
         mock_scanner_class.return_value = mock_scanner
 
-        with patch("actionsguard.cli.JSONReporter"), patch("actionsguard.cli.HTMLReporter"), patch(
-            "actionsguard.cli.CSVReporter"
-        ), patch("actionsguard.cli.MarkdownReporter"):
+        with (
+            patch("actionsguard.cli.JSONReporter"),
+            patch("actionsguard.cli.HTMLReporter"),
+            patch("actionsguard.cli.CSVReporter"),
+            patch("actionsguard.cli.MarkdownReporter"),
+        ):
 
             result = runner.invoke(cli, ["scan", "--user", "test-user", "--token", "fake_token"])
 
@@ -177,9 +183,12 @@ def test_scan_with_exclude_filter(runner, mock_scan_summary):
         mock_scanner.scan_organization.return_value = mock_scan_summary
         mock_scanner_class.return_value = mock_scanner
 
-        with patch("actionsguard.cli.JSONReporter"), patch("actionsguard.cli.HTMLReporter"), patch(
-            "actionsguard.cli.CSVReporter"
-        ), patch("actionsguard.cli.MarkdownReporter"):
+        with (
+            patch("actionsguard.cli.JSONReporter"),
+            patch("actionsguard.cli.HTMLReporter"),
+            patch("actionsguard.cli.CSVReporter"),
+            patch("actionsguard.cli.MarkdownReporter"),
+        ):
 
             result = runner.invoke(
                 cli,
@@ -198,9 +207,12 @@ def test_scan_with_only_filter(runner, mock_scan_summary):
         mock_scanner.scan_organization.return_value = mock_scan_summary
         mock_scanner_class.return_value = mock_scanner
 
-        with patch("actionsguard.cli.JSONReporter"), patch("actionsguard.cli.HTMLReporter"), patch(
-            "actionsguard.cli.CSVReporter"
-        ), patch("actionsguard.cli.MarkdownReporter"):
+        with (
+            patch("actionsguard.cli.JSONReporter"),
+            patch("actionsguard.cli.HTMLReporter"),
+            patch("actionsguard.cli.CSVReporter"),
+            patch("actionsguard.cli.MarkdownReporter"),
+        ):
 
             result = runner.invoke(
                 cli,
@@ -219,9 +231,10 @@ def test_scan_with_custom_formats(runner, mock_scan_summary):
         mock_scanner.scan_single_repository.return_value = mock_scan_summary.results[0]
         mock_scanner_class.return_value = mock_scanner
 
-        with patch("actionsguard.cli.JSONReporter") as mock_json, patch(
-            "actionsguard.cli.HTMLReporter"
-        ) as mock_html:
+        with (
+            patch("actionsguard.cli.JSONReporter") as mock_json,
+            patch("actionsguard.cli.HTMLReporter") as mock_html,
+        ):
 
             mock_json.return_value.generate_report.return_value = Path("/tmp/report.json")
             mock_html.return_value.generate_report.return_value = Path("/tmp/report.html")
@@ -244,9 +257,12 @@ def test_scan_with_custom_checks(runner, mock_scan_summary):
         mock_scanner.scan_single_repository.return_value = mock_scan_summary.results[0]
         mock_scanner_class.return_value = mock_scanner
 
-        with patch("actionsguard.cli.JSONReporter"), patch("actionsguard.cli.HTMLReporter"), patch(
-            "actionsguard.cli.CSVReporter"
-        ), patch("actionsguard.cli.MarkdownReporter"):
+        with (
+            patch("actionsguard.cli.JSONReporter"),
+            patch("actionsguard.cli.HTMLReporter"),
+            patch("actionsguard.cli.CSVReporter"),
+            patch("actionsguard.cli.MarkdownReporter"),
+        ):
 
             result = runner.invoke(
                 cli,
@@ -271,8 +287,7 @@ def test_scan_with_custom_checks(runner, mock_scan_summary):
 def test_scan_with_config_file(runner, mock_scan_summary):
     """Test scan with configuration file."""
     with tempfile.NamedTemporaryFile(mode="w", suffix=".yaml", delete=False) as f:
-        f.write(
-            """
+        f.write("""
 github_token: config_token
 output_dir: ./test-reports
 formats:
@@ -280,8 +295,7 @@ formats:
   - html
 checks:
   - Dangerous-Workflow
-"""
-        )
+""")
         config_path = f.name
 
     try:
@@ -290,9 +304,12 @@ checks:
             mock_scanner.scan_single_repository.return_value = mock_scan_summary.results[0]
             mock_scanner_class.return_value = mock_scanner
 
-            with patch("actionsguard.cli.JSONReporter"), patch(
-                "actionsguard.cli.HTMLReporter"
-            ), patch("actionsguard.cli.CSVReporter"), patch("actionsguard.cli.MarkdownReporter"):
+            with (
+                patch("actionsguard.cli.JSONReporter"),
+                patch("actionsguard.cli.HTMLReporter"),
+                patch("actionsguard.cli.CSVReporter"),
+                patch("actionsguard.cli.MarkdownReporter"),
+            ):
 
                 result = runner.invoke(
                     cli, ["scan", "--repo", "owner/repo", "--config", config_path]
@@ -342,9 +359,12 @@ def test_scan_with_fail_on_critical(runner):
         mock_scanner.scan_single_repository.return_value = critical_result
         mock_scanner_class.return_value = mock_scanner
 
-        with patch("actionsguard.cli.JSONReporter"), patch("actionsguard.cli.HTMLReporter"), patch(
-            "actionsguard.cli.CSVReporter"
-        ), patch("actionsguard.cli.MarkdownReporter"):
+        with (
+            patch("actionsguard.cli.JSONReporter"),
+            patch("actionsguard.cli.HTMLReporter"),
+            patch("actionsguard.cli.CSVReporter"),
+            patch("actionsguard.cli.MarkdownReporter"),
+        ):
 
             result = runner.invoke(
                 cli,
@@ -423,9 +443,12 @@ def test_scan_with_include_forks(runner, mock_scan_summary):
         mock_scanner.scan_user.return_value = mock_scan_summary
         mock_scanner_class.return_value = mock_scanner
 
-        with patch("actionsguard.cli.JSONReporter"), patch("actionsguard.cli.HTMLReporter"), patch(
-            "actionsguard.cli.CSVReporter"
-        ), patch("actionsguard.cli.MarkdownReporter"):
+        with (
+            patch("actionsguard.cli.JSONReporter"),
+            patch("actionsguard.cli.HTMLReporter"),
+            patch("actionsguard.cli.CSVReporter"),
+            patch("actionsguard.cli.MarkdownReporter"),
+        ):
 
             result = runner.invoke(
                 cli, ["scan", "--user", "test-user", "--include-forks", "--token", "fake_token"]
@@ -444,9 +467,12 @@ def test_scan_with_custom_output_dir(runner, mock_scan_summary):
             mock_scanner.scan_single_repository.return_value = mock_scan_summary.results[0]
             mock_scanner_class.return_value = mock_scanner
 
-            with patch("actionsguard.cli.JSONReporter") as mock_json, patch(
-                "actionsguard.cli.HTMLReporter"
-            ), patch("actionsguard.cli.CSVReporter"), patch("actionsguard.cli.MarkdownReporter"):
+            with (
+                patch("actionsguard.cli.JSONReporter") as mock_json,
+                patch("actionsguard.cli.HTMLReporter"),
+                patch("actionsguard.cli.CSVReporter"),
+                patch("actionsguard.cli.MarkdownReporter"),
+            ):
 
                 mock_json.return_value.generate_report.return_value = Path(f"{tmpdir}/report.json")
 
@@ -467,9 +493,12 @@ def test_scan_with_parallel_option(runner, mock_scan_summary):
         mock_scanner.scan_organization.return_value = mock_scan_summary
         mock_scanner_class.return_value = mock_scanner
 
-        with patch("actionsguard.cli.JSONReporter"), patch("actionsguard.cli.HTMLReporter"), patch(
-            "actionsguard.cli.CSVReporter"
-        ), patch("actionsguard.cli.MarkdownReporter"):
+        with (
+            patch("actionsguard.cli.JSONReporter"),
+            patch("actionsguard.cli.HTMLReporter"),
+            patch("actionsguard.cli.CSVReporter"),
+            patch("actionsguard.cli.MarkdownReporter"),
+        ):
 
             result = runner.invoke(
                 cli, ["scan", "--org", "test-org", "--parallel", "10", "--token", "fake_token"]
