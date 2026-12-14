@@ -9,7 +9,6 @@ from github import Github, GithubException, RateLimitExceededException
 from github.Repository import Repository
 from github.Organization import Organization
 
-
 logger = logging.getLogger("actionsguard")
 
 

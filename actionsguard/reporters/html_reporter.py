@@ -9,7 +9,6 @@ from jinja2 import Environment, FileSystemLoader, select_autoescape
 from actionsguard.reporters.base import BaseReporter
 from actionsguard.models import ScanSummary
 
-
 logger = logging.getLogger("actionsguard")
 
 

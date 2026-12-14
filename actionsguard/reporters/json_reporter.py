@@ -8,7 +8,6 @@ from datetime import datetime
 from actionsguard.reporters.base import BaseReporter
 from actionsguard.models import ScanSummary
 
-
 logger = logging.getLogger("actionsguard")
 
 

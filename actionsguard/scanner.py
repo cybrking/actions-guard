@@ -24,7 +24,6 @@ from actionsguard.cache import ResultCache
 from actionsguard.models import ScanResult, ScanSummary, RiskLevel
 from actionsguard.utils.config import Config
 
-
 logger = logging.getLogger("actionsguard")
 
 

@@ -9,7 +9,6 @@ from dataclasses import dataclass, asdict
 
 from actionsguard.models import ScanResult, ScanSummary
 
-
 logger = logging.getLogger("actionsguard")
 
 
