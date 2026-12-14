@@ -21,7 +21,7 @@ COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
 COPY actionsguard ./actionsguard
-COPY setup.py pyproject.toml README.md ./
+COPY pyproject.toml README.md ./
 
 # Install ActionsGuard
 RUN pip install --no-cache-dir -e .
